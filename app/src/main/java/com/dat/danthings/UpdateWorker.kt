@@ -34,7 +34,7 @@ object Notifier {
         prefs.edit().putInt("notified_code", info.versionCode).apply()
 
         val pi = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java),
+            ctx, 0, Intent(ctx, MainActivity::class.java).putExtra("page", "update"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL)
@@ -51,6 +51,7 @@ object Notifier {
 class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         Updater.check(applicationContext).onSuccess { info ->
+            UpdateState.savePending(applicationContext, info)
             if (info != null) Notifier.notifyUpdate(applicationContext, info)
         }
         return Result.success()
