@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Danthings</string>
+    <string name="accessibility_desc">Danthings dùng dịch vụ này chỉ để vẽ viên thuốc Dynamic Island quanh camera. Ứng dụng không đọc nội dung màn hình.</string>
 </resources>

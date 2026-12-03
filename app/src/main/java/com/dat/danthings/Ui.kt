@@ -106,7 +106,7 @@ fun DanApp(tick: Int, startPage: Page) {
             when (page) {
                 Page.Home -> HomeScreen(tick) { page = it }
                 Page.Update -> UpdateScreen { page = Page.Home }
-                Page.Island -> IslandScreen { page = Page.Home }
+                Page.Island -> IslandScreen(tick) { page = Page.Home }
             }
         }
     }

@@ -2,7 +2,6 @@ package com.dat.danthings
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Notifications
@@ -79,17 +78,17 @@ object Features {
             description = "Hiện thông báo và nhạc dạng viên thuốc quanh camera.",
             icon = IslandIcon,
             isPermissionGranted = { ctx ->
-                Settings.canDrawOverlays(ctx) &&
+                IslandAccess.accessibilityEnabled(ctx) &&
                     NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
             },
             permissionIntent = { ctx ->
-                if (!Settings.canDrawOverlays(ctx)) {
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
+                if (!IslandAccess.accessibilityEnabled(ctx)) {
+                    Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                 } else {
                     Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 }
             },
-            permissionHint = "Cần cấp quyền Hiển thị trên các ứng dụng khác, bấm công tắc để mở cài đặt",
+            permissionHint = "Cần bật dịch vụ Trợ năng của Danthings và Truy cập thông báo, bấm công tắc để mở cài đặt",
             page = Page.Island
         )
         // , Feature(id = "...", title = "...", description = "...", icon = Icons.Rounded.XXX)

@@ -1,12 +1,13 @@
 package com.dat.danthings
 
+import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,24 +45,24 @@ import androidx.core.app.NotificationManagerCompat
 import kotlin.math.roundToInt
 
 @Composable
-fun IslandScreen(onBack: () -> Unit) {
+fun IslandScreen(tick: Int, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var dx by remember { mutableFloatStateOf(IslandPrefs.dx(ctx)) }
     var dy by remember { mutableFloatStateOf(IslandPrefs.dy(ctx)) }
     var dw by remember { mutableFloatStateOf(IslandPrefs.dw(ctx)) }
 
-    val canDraw = Settings.canDrawOverlays(ctx)
+    val a11y = IslandAccess.accessibilityEnabled(ctx)
     val listenerOk = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
-    val ready = canDraw && listenerOk && IslandBridge.controller != null
+    val ready = a11y && listenerOk && IslandHub.service != null
 
-    // Hiện viên thuốc thử trên màn hình thật trong lúc ở trang này
-    DisposableEffect(Unit) {
-        IslandBridge.controller?.startCalibration()
-        onDispose { IslandBridge.controller?.endCalibration() }
+    // Hiện viên thuốc thử trên màn hình thật trong lúc ở trang này (chạy lại khi quay về từ Cài đặt)
+    DisposableEffect(tick) {
+        IslandHub.service?.setCalibrating(true)
+        onDispose { IslandHub.service?.setCalibrating(false) }
     }
     LaunchedEffect(dx, dy, dw) {
         IslandPrefs.set(ctx, dx, dy, dw)
-        IslandBridge.controller?.refreshCalibration()
+        IslandHub.service?.refreshGeometry()
     }
 
     Column(
@@ -106,10 +107,19 @@ fun IslandScreen(onBack: () -> Unit) {
                     )
                 } else {
                     Text(
-                        "Chưa thể hiện viên thuốc thử. Cần cấp quyền Hiển thị trên các ứng dụng khác và Truy cập thông báo, rồi mở lại trang này. Island chỉ hiện khi máy ở chiều dọc.",
+                        "Chưa thể hiện viên thuốc thử. Cần bật dịch vụ Trợ năng của Danthings và quyền Truy cập thông báo, rồi quay lại trang này. Island chỉ hiện khi máy ở chiều dọc.",
                         color = Dan.Warn,
                         fontSize = 13.sp
                     )
+                    if (!a11y) {
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                            shape = CircleShape,
+                            border = BorderStroke(1.5.dp, Dan.Lime),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Dan.Lime)
+                        ) { Text("Mở cài đặt Trợ năng", fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                    }
                 }
             }
 
