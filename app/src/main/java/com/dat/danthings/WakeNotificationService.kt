@@ -14,6 +14,9 @@ import android.service.notification.StatusBarNotification
 class WakeNotificationService : NotificationListenerService() {
 
     private var lastWake = 0L
+
+    /** key -> postTime đã hiện. Cùng key cùng postTime là bản đăng lại y hệt (cập nhật xếp hạng...), bỏ qua. */
+    private val shown = HashMap<String, Long>()
     private var media: MediaWatcher? = null
 
     override fun onListenerConnected() {
@@ -37,8 +40,16 @@ class WakeNotificationService : NotificationListenerService() {
 
         wakeScreen()
         if (FeatureStore.isEnabled(this, Features.DYNAMIC_ISLAND)) {
-            IslandHub.parse(this, sbn)?.let { IslandHub.notif(it) }
+            if (shown[sbn.key] == sbn.postTime) return
+            val n = IslandHub.parse(this, sbn) ?: return
+            if (shown.size > 200) shown.clear()
+            shown[sbn.key] = sbn.postTime
+            IslandHub.notif(n)
         }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        shown.remove(sbn.key)
     }
 
     @Suppress("DEPRECATION")

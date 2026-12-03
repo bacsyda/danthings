@@ -189,6 +189,7 @@ class IslandOverlay(private val service: AccessibilityService) {
         } catch (e: Exception) {
             return
         }
+        setWindow(1, 1)
         // Ghi nhận nhạc đang phát sẵn, không bật island chỉ vì mới kết nối
         val m = IslandHub.lastMusic
         music = m
@@ -280,23 +281,48 @@ class IslandOverlay(private val service: AccessibilityService) {
             setCalibrate(true)
         } else if (mode != Mode.HIDDEN) {
             setWindow(curW, curH)
+        } else {
+            setWindow(1, 1)
         }
     }
 
     // ───────────────────────── cửa sổ + hiệu ứng ─────────────────────────
 
+    /**
+     * Cửa sổ có chiều ngang và vị trí X CỐ ĐỊNH (rộng bằng màn hình, tâm đặt tại lỗ camera) suốt đời overlay.
+     * Chỉ chiều cao đổi, mà viên thuốc bám mép trên nên chiều cao trễ một nhịp cũng không làm nó xê dịch.
+     * Trước đây cửa sổ co/giãn ngang theo viên thuốc: hệ thống đổi kích thước cửa sổ chậm hơn vài khung hình
+     * so với lúc view bố cục lại, nên viên thuốc bị "nảy" sang trái rồi sang phải mỗi lần giãn ra/thu vào.
+     */
+    private var appliedW = -1
+    private var appliedH = -1
+    private var appliedX = Int.MIN_VALUE
+    private var appliedY = Int.MIN_VALUE
+    private var appliedFlags = -1
+
+    @Suppress("UNUSED_PARAMETER")
     private fun setWindow(pillW: Int, pillH: Int) {
         if (!attached) return
-        params.width = pillW
-        params.height = max(pillH, geo.compactH)
-        params.x = geo.cx - pillW / 2 + dpf(IslandPrefs.dx(service)).roundToInt()
-        params.y = geo.top + dpf(IslandPrefs.dy(service)).roundToInt()
-        try { wm.updateViewLayout(root, params) } catch (e: Exception) {}
+        val w = geo.screenW
+        val h = max(pillH, geo.compactH)
+        val x = geo.cx - w / 2 + dpf(IslandPrefs.dx(service)).roundToInt()
+        val y = geo.top + dpf(IslandPrefs.dy(service)).roundToInt()
+        // Bỏ qua khi không có gì đổi: mỗi lần updateViewLayout là một vòng IPC + bố cục lại
+        if (w == appliedW && h == appliedH && x == appliedX && y == appliedY && params.flags == appliedFlags) return
+        params.width = w
+        params.height = h
+        params.x = x
+        params.y = y
+        try {
+            wm.updateViewLayout(root, params)
+            appliedW = w; appliedH = h; appliedX = x; appliedY = y; appliedFlags = params.flags
+        } catch (e: Exception) {
+        }
     }
 
     private fun applyPill(w: Int, h: Int, r: Float) {
         val lp = pill.layoutParams as FrameLayout.LayoutParams
-        lp.width = w
+        lp.width = w.coerceAtMost(geo.screenW)
         lp.height = h
         lp.topMargin = max(0, (geo.compactH - h) / 2)
         pill.layoutParams = lp
@@ -515,7 +541,7 @@ class IslandOverlay(private val service: AccessibilityService) {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(20), geo.compactH + dp(4), dp(20), dp(18))
         }
-        row.addView(iconView(n.icon), LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(iconView(n.largeIcon ?: n.icon), LinearLayout.LayoutParams(dp(44), dp(44)))
         val col = LinearLayout(service).apply { orientation = LinearLayout.VERTICAL }
         col.addView(tv(title, 16f, Color.WHITE, true))
         col.addView(tv(text, 14f, SOFT))

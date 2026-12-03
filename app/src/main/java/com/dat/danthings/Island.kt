@@ -18,6 +18,11 @@ object IslandPrefs {
     fun dx(ctx: Context) = p(ctx).getFloat("dx", 0f)
     fun dy(ctx: Context) = p(ctx).getFloat("dy", 0f)
     fun dw(ctx: Context) = p(ctx).getFloat("dw", 0f)
+    /** Gói ứng dụng người dùng không muốn hiện trên island. */
+    fun blocked(ctx: Context): Set<String> = p(ctx).getStringSet("blocked", emptySet()) ?: emptySet()
+    fun setBlocked(ctx: Context, pkgs: Set<String>) {
+        p(ctx).edit().putStringSet("blocked", pkgs.toSet()).apply()
+    }
     fun set(ctx: Context, dx: Float, dy: Float, dw: Float) {
         p(ctx).edit().putFloat("dx", dx).putFloat("dy", dy).putFloat("dw", dw).apply()
     }
@@ -30,7 +35,10 @@ class IslandNotif(
     val title: String,
     val text: String,
     val icon: Drawable?,
-    val intent: PendingIntent?
+    val intent: PendingIntent?,
+    /** Ảnh đại diện người gửi (nếu thông báo có). */
+    val largeIcon: Drawable? = null,
+    val postTime: Long = 0L
 )
 
 class IslandMusic(
@@ -60,23 +68,8 @@ object IslandHub {
         main.post { service?.overlay?.onMusic(m) }
     }
 
-    fun parse(ctx: Context, sbn: StatusBarNotification): IslandNotif? {
-        val nt = sbn.notification
-        val cat = nt.category
-        if (cat == Notification.CATEGORY_TRANSPORT || cat == Notification.CATEGORY_CALL ||
-            cat == Notification.CATEGORY_PROGRESS
-        ) return null
-        val ex = nt.extras
-        val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
-        if (title.isBlank() && text.isBlank()) return null
-        val pm = ctx.packageManager
-        val icon = try { pm.getApplicationIcon(sbn.packageName) } catch (e: Exception) { null }
-        val label = try {
-            pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString()
-        } catch (e: Exception) { sbn.packageName }
-        return IslandNotif(sbn.key, sbn.packageName, label, title, text, icon, nt.contentIntent)
-    }
+    fun parse(ctx: Context, sbn: StatusBarNotification): IslandNotif? =
+        IslandNotifParser.parse(ctx, sbn, IslandPrefs.blocked(ctx))
 }
 
 object IslandAccess {
