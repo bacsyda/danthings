@@ -75,7 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-enum class Page { Home, Update }
+enum class Page { Home, Update, Island }
 
 /** Mỗi mục trong menu. Thêm mục mới = thêm 1 dòng vào danh sách `menu` trong HomeScreen. */
 data class MenuEntry(
@@ -106,6 +106,7 @@ fun DanApp(tick: Int, startPage: Page) {
             when (page) {
                 Page.Home -> HomeScreen(tick) { page = it }
                 Page.Update -> UpdateScreen { page = Page.Home }
+                Page.Island -> IslandScreen { page = Page.Home }
             }
         }
     }
@@ -203,7 +204,7 @@ fun HomeScreen(tick: Int, go: (Page) -> Unit) {
                     modifier = Modifier.padding(top = 10.dp)
                 )
             }
-            items(Features.all, key = { it.id }) { FeatureCard(it, tick) }
+            items(Features.all, key = { it.id }) { FeatureCard(it, tick) { p -> go(p) } }
             if (!batteryOk) item { BatteryCard() }
         }
 
@@ -286,16 +287,18 @@ fun MenuPanel(entries: List<MenuEntry>, onClose: () -> Unit, onPick: (Page) -> U
 }
 
 @Composable
-fun FeatureCard(f: Feature, tick: Int) {
+fun FeatureCard(f: Feature, tick: Int, onOpen: (Page) -> Unit) {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(FeatureStore.isEnabled(ctx, f.id)) }
     val granted = remember(tick) { f.isPermissionGranted(ctx) }
+    val target = f.page
 
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(Dan.Surface)
+            .then(if (target != null) Modifier.clickable { onOpen(target) } else Modifier)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -322,7 +325,7 @@ fun FeatureCard(f: Feature, tick: Int) {
             onCheckedChange = { want ->
                 on = want
                 FeatureStore.setEnabled(ctx, f.id, want)
-                if (want && !granted) f.permissionIntent()?.let { ctx.startActivity(it) }
+                if (want && !granted) f.permissionIntent(ctx)?.let { ctx.startActivity(it) }
             },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Dan.OnLime,

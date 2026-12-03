@@ -9,13 +9,49 @@ import android.service.notification.StatusBarNotification
 class WakeNotificationService : NotificationListenerService() {
 
     private var lastWake = 0L
+    private var island: IslandController? = null
 
-    @Suppress("DEPRECATION")
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        island?.destroy()
+        island = try {
+            IslandController(this).also {
+                it.start()
+                IslandBridge.controller = it
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        stopIsland()
+        super.onListenerDisconnected()
+    }
+
+    override fun onDestroy() {
+        stopIsland()
+        super.onDestroy()
+    }
+
+    private fun stopIsland() {
+        island?.destroy()
+        island = null
+        IslandBridge.controller = null
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (!FeatureStore.isEnabled(this, Features.WAKE_ON_NOTIFICATION)) return
         if (sbn.packageName == packageName) return
         if (sbn.isOngoing) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+
+        wakeScreen()
+        island?.onNotification(sbn)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun wakeScreen() {
+        if (!FeatureStore.isEnabled(this, Features.WAKE_ON_NOTIFICATION)) return
 
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (pm.isInteractive) return // màn hình đang sáng rồi

@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.dat.danthings"
-        minSdk = 26
+        minSdk = 30
         targetSdk = 35
         // Mỗi lần phát hành: TĂNG versionCode (và sửa versionName)
         // CI truyền VERSION_CODE / VERSION_NAME; build local dùng giá trị mặc định
