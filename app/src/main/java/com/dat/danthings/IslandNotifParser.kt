@@ -141,12 +141,17 @@ object IslandNotifParser {
 
     // ───────────────────────── dựng IslandNotif ─────────────────────────
 
-    fun parse(ctx: Context, sbn: StatusBarNotification, blocked: Set<String> = emptySet()): IslandNotif? {
+    fun parse(
+        ctx: Context,
+        sbn: StatusBarNotification,
+        blocked: Set<String> = emptySet(),
+        withLargeIcon: Boolean = true
+    ): IslandNotif? {
         if (skipReason(ctx, sbn, blocked) != null) return null
         val n = sbn.notification
         val c = extract(n) ?: return null
         val pkg = sbn.packageName
-        val large: Drawable? = try {
+        val large: Drawable? = if (!withLargeIcon) null else try {
             n.getLargeIcon()?.loadDrawable(ctx)
         } catch (e: Exception) {
             null

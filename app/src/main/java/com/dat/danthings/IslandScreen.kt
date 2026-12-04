@@ -55,7 +55,7 @@ fun IslandScreen(tick: Int, onBack: () -> Unit) {
     val listenerOk = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
     val ready = a11y && listenerOk && IslandHub.service != null
 
-    // Hiện viên thuốc thử trên màn hình thật trong lúc ở trang này (chạy lại khi quay về từ Cài đặt)
+    // Hiện island thử trên màn hình thật trong lúc ở trang này (chạy lại khi quay về từ Cài đặt)
     DisposableEffect(tick) {
         IslandHub.service?.setCalibrating(true)
         onDispose { IslandHub.service?.setCalibrating(false) }
@@ -97,11 +97,11 @@ fun IslandScreen(tick: Int, onBack: () -> Unit) {
                     .background(Dan.Surface)
                     .padding(20.dp)
             ) {
-                Text("Căn chỉnh viên thuốc", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text("Căn chỉnh island", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 if (ready) {
                     Text(
-                        "Viên thuốc thử đang hiện ở camera. Kéo các thanh trượt cho đến khi nó ôm khít lỗ camera. Giá trị được lưu ngay.",
+                        "Island thử đang hiện ở camera. Kéo các thanh trượt cho đến khi nó ôm khít lỗ camera và đáy ngang đáy camera. Giá trị được lưu ngay.",
                         color = Dan.Muted,
                         fontSize = 13.sp
                     )
@@ -124,7 +124,7 @@ fun IslandScreen(tick: Int, onBack: () -> Unit) {
             }
 
             SliderRow("Ngang", dx, -40f..40f) { dx = it }
-            SliderRow("Dọc", dy, -20f..20f) { dy = it }
+            SliderRow("Đáy (cao/thấp)", dy, -20f..20f) { dy = it }
             SliderRow("Độ rộng", dw, -60f..60f) { dw = it }
 
             Row(

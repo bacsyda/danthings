@@ -39,6 +39,7 @@ class IslandAccessibilityService : AccessibilityService() {
                 it.attach()
                 if (calibrating) it.setCalibrate(true)
             }
+            IslandHub.listener?.requestRefresh()
         } else if (!want) {
             overlay?.detach()
             overlay = null

@@ -57,10 +57,31 @@ class IslandMusic(
 object IslandHub {
     @Volatile var service: IslandAccessibilityService? = null
     @Volatile var lastMusic: IslandMusic? = null
+
+    /** Dịch vụ nghe thông báo đang chạy (để island yêu cầu xóa thông báo). */
+    @Volatile var listener: WakeNotificationService? = null
+
+    /** Các thông báo đang có trong ngăn thông báo (đã lọc), mới nhất trước. */
+    @Volatile var active: List<IslandNotif> = emptyList()
     private val main = Handler(Looper.getMainLooper())
 
     fun notif(n: IslandNotif) {
         main.post { service?.overlay?.onNotif(n) }
+    }
+
+    fun active(list: List<IslandNotif>) {
+        active = list
+        main.post { service?.overlay?.onActive(list) }
+    }
+
+    fun dismiss(key: String) {
+        listener?.dismiss(key)
+    }
+
+    /** Chỉ xóa những thông báo đang liệt kê trên island, không đụng các thông báo đã bị lọc. */
+    fun dismissAll() {
+        val keys = active.map { it.key }
+        listener?.dismissKeys(keys)
     }
 
     fun music(m: IslandMusic?) {
@@ -68,8 +89,8 @@ object IslandHub {
         main.post { service?.overlay?.onMusic(m) }
     }
 
-    fun parse(ctx: Context, sbn: StatusBarNotification): IslandNotif? =
-        IslandNotifParser.parse(ctx, sbn, IslandPrefs.blocked(ctx))
+    fun parse(ctx: Context, sbn: StatusBarNotification, withLargeIcon: Boolean = true): IslandNotif? =
+        IslandNotifParser.parse(ctx, sbn, IslandPrefs.blocked(ctx), withLargeIcon)
 }
 
 object IslandAccess {
